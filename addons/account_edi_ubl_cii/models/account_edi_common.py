@@ -338,7 +338,7 @@ class AccountEdiCommon(models.AbstractModel):
             tax_unece_codes = self._get_tax_unece_codes(customer, supplier, tax)
             res.append({
                 'id': tax_unece_codes.get('tax_category_code'),
-                'percent': tax.amount if tax.amount_type == 'percent' else False,
+                'percent': tax.amount if tax.amount_type == 'percent' and tax_unece_codes.get('tax_category_code') != 0 else False,
                 'name': tax_unece_codes.get('tax_exemption_reason'),
                 'tax_scheme_vals': {'id': 'VAT'},
                 **tax_unece_codes,
