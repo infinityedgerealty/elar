@@ -593,7 +593,7 @@
                                                     'partner_id': parent.partner_id,
                                                 }"
                                                 readonly="not product_updatable"
-                                                required="not display_type and not is_downpayment"
+                                                required="mandatory_product and not display_type and not is_downpayment"
                                                 force_save="1"
                                                 widget="many2one_barcode"
                                             />
@@ -606,9 +606,10 @@
                                                 force_save="1"
                                                 groups="uom.group_uom"
                                                 class="oe_no_button"
+                                                domain="[('id', 'in', allowed_uom_ids)] if allowed_uom_ids or mandatory_product else []"
                                                 widget="many2one_uom"
                                                 readonly="product_uom_readonly"
-                                                required="not display_type and not is_downpayment"/>
+                                            />
                                             <widget name="simple_qty_at_date_widget"/>
                                         </div>
                                         <label for="qty_delivered" string="Delivered" invisible="parent.state != 'sale'"/>
@@ -712,29 +713,23 @@
                                     name="product_id"
                                     string="Product Variant"
                                     readonly="not product_updatable"
-                                    required="not display_type and not is_downpayment"
+                                    required="mandatory_product and not display_type and not is_downpayment"
                                     force_save="1"
                                     context="{
                                         'default_lst_price': price_unit,
                                         'default_uom_id': product_uom_id,
                                         'partner_id': parent.partner_id,
                                     }"
-                                    options="{
-                                        'show_label_warning': True
-                                    }"
                                     optional="hide"
                                     widget="sol_product_many2one"/>
                                 <field name="product_template_id"
                                     string="Product"
                                     readonly="id and not product_updatable"
-                                    required="not display_type and not is_downpayment"
+                                    required="mandatory_product and not display_type and not is_downpayment"
                                     context="{
                                         'default_list_price': price_unit,
                                         'default_uom_id': product_uom_id,
                                         'partner_id': parent.partner_id,
-                                    }"
-                                    options="{
-                                        'show_label_warning': True
                                     }"
                                     optional="show"
                                     widget="sol_product_many2one"
@@ -783,7 +778,7 @@
                                     name="product_uom_id"
                                     force_save="1"
                                     readonly="product_uom_readonly"
-                                    required="not display_type and not is_downpayment"
+                                    domain="[('id', 'in', allowed_uom_ids)] if allowed_uom_ids or mandatory_product else []"
                                     widget="many2one_uom"
                                     groups="uom.group_uom"
                                     options='{"no_open": True, "no_create": True}'
