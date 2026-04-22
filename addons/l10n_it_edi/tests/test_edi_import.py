@@ -614,3 +614,7 @@ class TestItEdiImport(TestItEdi):
                 },
             ],
         }], applied_xml)
+
+    def test_import_invoice_without_body(self):
+        """Test that importing an XML without FatturaElettronicaBody."""
+        self._assert_import_invoice('IT01234567893_NO_BODY_FPR01.xml', [{}])

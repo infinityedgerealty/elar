@@ -1256,7 +1256,12 @@ class AccountMove(models.Model):
 
             tree = data['xml_tree']
             # Identify the first invoice if there are several in the file.
-            tree = tree.find('.//FatturaElettronicaBody')
+            if (tree := tree.find('.//FatturaElettronicaBody')) is None:
+                invoice.message_post(
+                    body=_("The imported file appears to be empty or does not contain invoice data. "
+                           "The 'FatturaElettronicaBody' section is missing in the file.")
+                )
+                return
             company = self.company_id
 
             # There are 2 cases:
