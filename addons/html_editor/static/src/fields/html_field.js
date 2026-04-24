@@ -8,6 +8,7 @@ import {
     MAIN_PLUGINS,
     NO_EMBEDDED_COMPONENTS_FALLBACK_PLUGINS,
 } from "@html_editor/plugin_sets";
+import { PING_MENTION_PLUGINS } from "@mail/core/common/plugin/plugin_sets";
 import { DYNAMIC_FIELD_PLUGINS } from "@html_editor/backend/dynamic_field/dynamic_field_plugin";
 import {
     MAIN_EMBEDDINGS,
@@ -62,6 +63,7 @@ export class HtmlField extends Component {
         codeview: { type: Boolean, optional: true },
         editorConfig: { type: Object, optional: true },
         embeddedComponents: { type: Boolean, optional: true },
+        allowMentions: { type: Boolean, optional: true },
     };
     static defaultProps = {
         dynamicField: false,
@@ -262,6 +264,7 @@ export class HtmlField extends Component {
                 ...(this.props.embeddedComponents
                     ? EMBEDDED_COMPONENT_PLUGINS
                     : NO_EMBEDDED_COMPONENTS_FALLBACK_PLUGINS),
+                ...(this.props.allowMentions ? PING_MENTION_PLUGINS : []),
             ],
             classList: this.classList,
             onChange: this.onChange.bind(this),
@@ -409,6 +412,7 @@ export const htmlField = {
             dynamicFieldReferenceModel: options.dynamic_placeholder_model_reference_field,
             embeddedComponents:
                 "embedded_components" in options ? Boolean(options.embedded_components) : true,
+            allowMentions: "allowMentions" in options ? Boolean(options.allowMentions) : false,
             sandboxedPreview: Boolean(options.sandboxedPreview),
             cssReadonlyAssetId: options.cssReadonly,
             codeview: Boolean(odoo.debug && options.codeview),

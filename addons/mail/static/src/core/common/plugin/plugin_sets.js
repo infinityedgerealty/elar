@@ -18,6 +18,9 @@ import { TranslatePlugin } from "@html_editor/main/translate/translate_plugin";
 import { MailCodeBlockPlugin } from "@mail/core/common/plugin/mail_code_block_plugin";
 import { MailComposerPlugin } from "@mail/core/common/plugin/mail_composer_plugin";
 import { MentionPlugin } from "@mail/core/common/plugin/mention_plugin";
+import { PingMentionPlugin } from "@mail/core/common/plugin/ping_mention_plugin";
+
+import { MailFullComposerSuggestionPlugin } from "@mail/views/web/fields/html_composer_message_field/mail_full_composer_suggestion_plugin";
 
 export const MAIL_CORE_PLUGINS = [
     ...CORE_PLUGINS,
@@ -45,3 +48,9 @@ export const MAIL_PLUGINS = [
     ToolbarPlugin,
 ];
 export const MAIL_SMALL_UI_PLUGINS = MAIL_CORE_PLUGINS;
+
+export const PING_MENTION_PLUGINS = [
+    MailFullComposerSuggestionPlugin,
+    MentionPlugin,
+    PingMentionPlugin,
+];
