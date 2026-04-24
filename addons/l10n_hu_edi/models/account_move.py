@@ -114,6 +114,12 @@ class AccountMove(models.Model):
         compute='_compute_message_html',
     )
 
+    def write(self, vals):
+        result = super().write(vals)
+        if 'delivery_date' in vals:
+            self.filtered(lambda m: m.country_code == 'HU')._compute_invoice_currency_rate()
+        return result
+
     # === Constraints === #
 
     @api.constrains('l10n_hu_edi_state', 'state')
