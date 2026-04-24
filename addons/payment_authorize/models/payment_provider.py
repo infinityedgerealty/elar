@@ -2,6 +2,7 @@
 
 import json
 import pprint
+import re
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
@@ -124,11 +125,14 @@ class PaymentProvider(models.Model):
             raise UserError(_("This action cannot be performed while the provider is disabled."))
 
         webhook_url = urls.urljoin(self.get_base_url(), const.WEBHOOK_ROUTE)
+        # Authorize.Net requires webhook names to be alphanumeric or _, so we remove any other
+        # character from the company name to create the webhook name.
+        webhook_name = re.sub(r"[^\w]", "", self.company_id.name)
         response = self._send_api_request(
             "POST",
             "/rest/v1/webhooks",
             json={
-                "name": self.company_id.name,
+                "name": webhook_name,
                 "url": webhook_url,
                 "eventTypes": list(const.HANDLED_WEBHOOK_EVENTS),
                 "status": "active",
