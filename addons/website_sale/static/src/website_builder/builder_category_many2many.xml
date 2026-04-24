@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="website_sale.BuilderCategoryMany2Many" t-inherit="html_builder.BuilderMany2Many" t-inherit-mode="primary"/>
+
+    <t t-name="website_sale.CategoryBasicMany2Many" t-inherit="html_builder.BasicMany2Many" t-inherit-mode="primary">
+        <xpath expr="//input[hasclass('o-hb-input-base')]" position="attributes">
+            <attribute name="t-att-data-name">entry.name</attribute>
+            <attribute name="t-att-value">entry.name</attribute>
+        </xpath>
+    </t>
+
+    <t t-name="website_sale.CategorySelectMany2X" t-inherit="html_builder.SelectMany2X" t-inherit-mode="primary">
+        <xpath expr="//SelectMenu" position="attributes">
+            <attribute name="choices">this.filteredSearchResult().map(e => ({ value: e, label: e.name }))</attribute>
+        </xpath>
+    </t>
+
+</templates>
