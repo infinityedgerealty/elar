@@ -5,7 +5,6 @@
             t-att-data-id="this.props.section.id"
         >
 
-            <!-- ROW -->
             <div t-att-class="'d-flex align-items-center gap-1 px-2 py-1 cursor-pointer o_section_row ' + (
                     this.selectedSection.sectionId == this.props.section.id ? 'o_selected_section' : ''
                 )">
@@ -36,7 +35,7 @@
                 <div
                     t-else=""
                     class="flex-grow-1 d-flex align-items-center gap-2 overflow-hidden"
-                    t-on-click="() => this.env.setSelectedSection(this.props.section.id)"
+                    t-on-click="() => this.env.setSelectedSection(this.props.section.id, this.selectedSection.filtered)"
                     t-att-title="this.props.section.name"
                 >
                     <span class="text-truncate" t-out="this.props.section.name"/>

@@ -163,10 +163,10 @@ class ProductCatalogMixin(models.AbstractModel):
         """
         return {}
 
-    def _get_extra_values_for_section(self, section):
+    def _get_extra_values_for_section(self, line):
         """Return extra values to display in the section for the product catalog.
 
-        :param recordset section: A record of a section line.
+        :param recordset line: A record of a section line.
         :return: A dictionary with extra values to display in the catalog.
         :rtype: dict
         """
@@ -194,8 +194,6 @@ class ProductCatalogMixin(models.AbstractModel):
         )
 
     def _resequence_sections(self, child_field, id, parent_id, before_id=None, **kwargs):
-        if self._name == 'account.move':
-            child_field = 'invoice_line_ids'
         lines = self[child_field].sorted("sequence")
         section = lines.browse(id)
 
@@ -288,12 +286,6 @@ class ProductCatalogMixin(models.AbstractModel):
         for seq, line in enumerate(new_list, start=1):
             line.sequence = seq
 
-        # 9. NORMALIZE DISPLAY TYPE
-        if not parent_id:
-            section.display_type = 'line_section'
-        else:
-            section.display_type = 'line_subsection'
-
         return True
 
     def _duplicate_section(self, child_field, section_id, parent_id=None, **kwargs):
@@ -312,25 +304,25 @@ class ProductCatalogMixin(models.AbstractModel):
 
         section_lines = section_lines.sorted("sequence")
 
-        # --- Anchor = last line of block ---
+        # Anchor = last line of block
         anchor = section_lines[-1]
 
-        # --- Stable ordering (sequence, id) ---
+        # Stable ordering (sequence, id)
         ordered_lines = lines.sorted(lambda l: (l.sequence, l.id))
 
-        # --- Find anchor index ---
+        # Find anchor index
         anchor_index = ordered_lines.ids.index(anchor.id)
 
-        # --- Lines AFTER anchor (including same sequence ones) ---
+        # Lines AFTER anchor (including same sequence ones)
         to_shift = ordered_lines[anchor_index + 1:]
 
         shift_by = len(section_lines) + 1
 
-        # --- Shift sequences (make space) ---
+        # Shift sequences
         for line in to_shift:
             line.sequence += shift_by
 
-        # --- Insert duplicated block ---
+        # Insert duplicated block
         base_sequence = anchor.sequence + 1
 
         commands = []
@@ -343,17 +335,9 @@ class ProductCatalogMixin(models.AbstractModel):
 
         self.write({child_field: commands})
 
-        new_section = self[child_field].filtered(lambda l: l.id not in existing_ids).sorted("sequence")[0]
-
-        # return sequences of all sections to update the view and new section id for selection
-        return {
-            "sections": {
-                line.id: line.sequence
-                for line in lines
-                if line.display_type in ("line_section", "line_subsection")
-            },
-            "id": new_section.id,
-        }
+        return self[child_field].filtered(
+            lambda line: line.id not in existing_ids
+        ).sorted("sequence")[0].id
 
     def _delete_section(self, child_field, section_id, **kwargs):
         lines = self[child_field]
@@ -362,7 +346,7 @@ class ProductCatalogMixin(models.AbstractModel):
         if not section:
             return True
 
-        # --- Find all lines to delete (section + children) ---
+        # Find all lines to delete (section + children)
         if section.display_type == 'line_section':
             to_delete = lines.filtered(
                 lambda l: l.id == section_id
@@ -385,8 +369,7 @@ class ProductCatalogMixin(models.AbstractModel):
         if not section.exists():
             return True
 
-        # ensure field exists on model
-        if field_name not in section._fields:
+        if field_name not in self._get_extra_values_for_section(section):
             return True
 
         section[field_name] = not section[field_name]

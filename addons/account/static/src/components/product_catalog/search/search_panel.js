@@ -30,9 +30,9 @@ export class AccountProductCatalogSearchPanel extends SearchPanel {
             createSection: this.createSection.bind(this),
             loadSections: this.loadSections.bind(this),
             onSectionInputKeydown: this.onSectionInputKeydown.bind(this),
-            _findSectionById: this._findSectionById.bind(this),
-            _getSectionInfoParams: this._getSectionInfoParams.bind(this),
-            _sortSectionsBySequence : this._sortSectionsBySequence.bind(this),
+            findSectionById: this.findSectionById.bind(this),
+            getSectionInfoParams: this.getSectionInfoParams.bind(this),
+            sortSectionsBySequence : this.sortSectionsBySequence.bind(this),
         })
 
         useBus(this.env.searchModel, 'section-line-count-change', this.updateSectionLineCount);
@@ -41,7 +41,7 @@ export class AccountProductCatalogSearchPanel extends SearchPanel {
 
         this.mainTree = useRef("mainTree");
 
-         useNestedSortable({
+        useNestedSortable({
             ref: this.mainTree,
             elements: "li.o_section",
             nest: true,
@@ -52,28 +52,15 @@ export class AccountProductCatalogSearchPanel extends SearchPanel {
                 const id = el.dataset.id;
                 return !id;
             },
-            isAllowed: (ctx) => {
-                const { element, placeHolder } = ctx;
+            isAllowed: ({ element, placeHolder }) => {
+                const id = parseInt(element.dataset.id);
+                const node = id && this.findSectionById(id);
+                if (!node) return false;
 
-                const draggedId = parseInt(element.dataset.id);
-                if (!draggedId) return false;
+                const targetParentId = placeHolder.parentElement?.closest("li.o_section")?.dataset.id || false;
 
-                const draggedNode = this._findSectionById(draggedId, this.state.sections);
-                if (!draggedNode) return false;
-
-                const isDraggedSection = !draggedNode.parent_id;
-
-                // target parent
-                const parentEl = placeHolder.parentElement?.closest("li.o_section");
-                const targetParentId = parentEl ? parseInt(parentEl.dataset.id) : false;
-
-                const isTargetSectionLevel = !targetParentId;
-
-                if (isDraggedSection !== isTargetSectionLevel) {
-                    return false;
-                }
-
-                return true;
+                // allow only if both are same level (section <-> section OR subsection <-> subsection)
+                return Boolean(node.parent_id) === Boolean(targetParentId);
             },
 
             onDragStart: () => {
@@ -84,77 +71,9 @@ export class AccountProductCatalogSearchPanel extends SearchPanel {
                 this.state.dragging = false;
             },
 
-            onDrop: (params) => this._handleDrop(params),
+            onDrop: (params) => this.resequenceSections(params),
 
         });
-    }
-
-     _handleDrop({ element, parent, next }) {
-        const movedId = parseInt(element.dataset.id);
-        if (!movedId) return;
-        const newParentId = parent
-            ? parseInt(parent.dataset.id)
-            : false;
-
-        const nextId = next
-            ? parseInt(next.dataset.id)
-            : null;
-
-        this._moveNode(movedId, newParentId, nextId);
-    }
-
-    _moveNode(movedId, newParentId, nextId) {
-        // 1. Remove node from old location
-        const node = this._extractNode(movedId, this.state.sections);
-        if (!node) return;
-
-        // 2. Update parent
-        node.parent_id = newParentId;
-
-        // 3. Get target list
-        const targetList = newParentId
-            ? this._findSectionById(newParentId, this.state.sections).children
-            : this.state.sections;
-
-        // 4. Compute insert index (based on NEXT)
-        let insertIndex = targetList.length;
-
-        if (nextId !== null) {
-            const idx = targetList.findIndex(n => n.id === nextId);
-            if (idx !== -1) {
-                insertIndex = idx;
-            }
-        }
-
-        // 5. Insert node
-        targetList.splice(insertIndex, 0, node);
-
-        // 6. Resequence ONLY siblings
-        this._resequence(targetList);
-
-        // 7. Trigger OWL re-render
-        this.state.sections = [...this.state.sections];
-
-        this._syncMove(movedId, newParentId, nextId);
-    }
-
-    _extractNode(id, nodes) {
-        for (let i = 0; i < nodes.length; i++) {
-            const node = nodes[i];
-
-            if (node.id === id) {
-                return nodes.splice(i, 1)[0];
-            }
-
-            const found = this._extractNode(id, node.children);
-            if (found) return found;
-        }
-    }
-
-    _resequence(nodes) {
-        for (let i = 0; i < nodes.length; i++) {
-            nodes[i].sequence = i + 1;
-        }
     }
 
     updateActiveValues() {
@@ -199,7 +118,7 @@ export class AccountProductCatalogSearchPanel extends SearchPanel {
 
         const position = this.state.isAddingSection;
         const section = await rpc('/product/catalog/create_section',
-            this._getSectionInfoParams({
+            this.getSectionInfoParams({
                 name: sectionName,
                 position: position,
                 parent_id: parentId,
@@ -227,13 +146,13 @@ export class AccountProductCatalogSearchPanel extends SearchPanel {
             };
 
             if (parentId) {
-                const parent = this._findSectionById(parentId, this.state.sections);
+                const parent = this.findSectionById(parentId);
                 parent.children.push(newNode);
                 parent.isOpen = true;
             } else {
                 this.state.sections.push(newNode);
             }
-            this._sortSectionsBySequence(this.state.sections);
+            this.sortSectionsBySequence(this.state.sections);
             this.setSelectedSection(section.id);
         }
         Object.assign(this.state, {
@@ -242,9 +161,9 @@ export class AccountProductCatalogSearchPanel extends SearchPanel {
         });
     }
 
-    async loadSections() {
+    async loadSections(sectionId) {
         if (!this.showSections) return;
-        const sections = await rpc('/product/catalog/get_sections', this._getSectionInfoParams());
+        const sections = await rpc('/product/catalog/get_sections', this.getSectionInfoParams());
 
         const map = new Map();
         const tree = [];
@@ -265,23 +184,61 @@ export class AccountProductCatalogSearchPanel extends SearchPanel {
 
         this.state.sections = tree;
         if (tree.length) {
-            this.setSelectedSection(tree[0].id);
+            this.setSelectedSection(sectionId ?? tree[0].id);
         }
     }
 
-    async _syncMove(id, parent_id, before_id) {
-        await rpc(
-            "/product/catalog/resequence_sections",
-            this._getSectionInfoParams({
+    resequenceSections({ element, parent, next }) {
+        const id = parseInt(element.dataset.id);
+        if (!id) return;
+
+        const parentId = parent ? parseInt(parent.dataset.id) : false;
+        const nextId = next ? parseInt(next.dataset.id) : null;
+
+        const node = this._extractNode(id);
+        if (!node) return;
+
+        node.parent_id = parentId;
+
+        const list = parentId
+            ? this.findSectionById(parentId).children
+            : this.state.sections;
+
+        const index = nextId
+            ? list.findIndex(n => n.id === nextId)
+            : list.length;
+
+        list.splice(index === -1 ? list.length : index, 0, node);
+
+        list.forEach((n, i) => n.sequence = i + 1);
+
+        // this.state.sections = [...this.state.sections];
+
+        rpc("/product/catalog/resequence_sections",
+            this.getSectionInfoParams({
                 id,
-                parent_id,
-                before_id,
+                parent_id: parentId,
+                before_id: nextId,
             })
         );
     }
 
+    _extractNode(id) {
+        const rootIdx = this.state.sections.findIndex(n => n.id === id);
+        if (rootIdx !== -1) {
+            return this.state.sections.splice(rootIdx, 1)[0];
+        }
+        for (const section of this.state.sections) {
+            const idx = section.children.findIndex(n => n.id === id);
+            if (idx !== -1) {
+                return section.children.splice(idx, 1)[0];
+            }
+        }
+        return null;
+    }
+
     updateSectionLineCount({ detail: { sectionId, lineCountChange, subtotalDelta } }) {
-        const section = this._findSectionById(sectionId, this.state.sections);
+        const section = this.findSectionById(sectionId);
         if (!section) return;
 
         section.line_count = Math.max(0, section.line_count + lineCountChange);
@@ -289,7 +246,7 @@ export class AccountProductCatalogSearchPanel extends SearchPanel {
         section.subtotal = (section.subtotal || 0) + subtotalDelta;
 
         if (section.parent_id) {
-            const parent = this._findSectionById(section.parent_id, this.state.sections);
+            const parent = this.findSectionById(section.parent_id);
             if (parent) {
                 parent.line_count = Math.max(0, parent.line_count + lineCountChange);
                 parent.subtotal = (parent.subtotal || 0) + subtotalDelta;
@@ -302,15 +259,17 @@ export class AccountProductCatalogSearchPanel extends SearchPanel {
         }
     }
 
-    _findSectionById(id, nodes) {
-        for (const node of nodes) {
-            if (node.id === id) return node;
-            const found = this._findSectionById(id, node.children);
-            if (found) return found;
+    findSectionById(id) {
+         for (const sec of this.state.sections) {
+            if (sec.id === id) return sec;
+
+            const child = sec.children.find(c => c.id === id);
+            if (child) return child;
         }
+        return null;
     }
 
-    _getSectionInfoParams(extra = {}) {
+    getSectionInfoParams(extra = {}) {
         const ctx = this.env.model.config.context;
         return {
             res_model: ctx.product_catalog_order_model,
@@ -320,17 +279,14 @@ export class AccountProductCatalogSearchPanel extends SearchPanel {
         };
     }
 
-    _sortSectionsBySequence(sections) {
-        const sortRecursively = (nodes) => {
-            nodes.sort((a, b) => a.sequence - b.sequence);
-            for (const node of nodes) {
-                if (node.children && node.children.length) {
-                    sortRecursively(node.children);
-                }
-            }
-        };
+    sortSectionsBySequence() {
+        this.state.sections.sort((a, b) => a.sequence - b.sequence);
 
-        sortRecursively(sections);
-        this.state.sections = sections;
+        for (const sec of this.state.sections) {
+            if (sec.children && sec.children.length) {
+                sec.children.sort((a, b) => a.sequence - b.sequence);
+            }
+        }
+        this.state.sections = [...this.state.sections];
     }
 }
