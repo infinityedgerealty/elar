@@ -70,4 +70,12 @@ patch(OrderSummary.prototype, {
             this.pos.addPendingOrder([this.pos.getOrder().id]);
         }
     },
+    async applyBestCombo(keepOpen = false) {
+        const order = this.pos.getOrder();
+
+        await super.applyBestCombo(...arguments);
+        this.pos._assignCoursesToOrderLines(order);
+
+        order.cleanupEmptyCourses(order);
+    },
 });

@@ -110,6 +110,24 @@ patch(PosOrder.prototype, {
             this.course_ids = cleanedCourses;
         }
     },
+    cleanupEmptyCourses(order) {
+        const courses = [...order.course_ids];
+
+        for (const course of courses) {
+            const hasLines = order.lines.some(
+                (line) => !line.combo_parent_id && line.course_id === course
+            );
+
+            if (!hasLines) {
+                course.delete();
+            }
+        }
+    },
+    removeOrderline(line, deep = true) {
+        const result = super.removeOrderline(line);
+        this.cleanupEmptyCourses(this);
+        return result;
+    },
     get courses() {
         // Sort courses first by thier sequences, then by their index.
         // Course that have sequence are backend created ones.

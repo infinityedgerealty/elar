@@ -146,6 +146,44 @@ patch(PosStore.prototype, {
 
         return await super.sendOrderInPreparationUpdateLastChange(order, opts);
     },
+    _assignCoursesToOrderLines(order) {
+        for (const line of order.lines) {
+            const { course } = this._initCourseForProduct(line.product_id, order) || {};
+            if (course) {
+                line.course_id = course;
+            }
+        }
+    },
+    breakCombo(orderline) {
+        const order = this.selectedOrder;
+        const result = super.breakCombo(...arguments);
+
+        this._assignCoursesToOrderLines(order);
+
+        return result;
+    },
+    _initCourseForProduct(product, order) {
+        const courseCandidate = product.pos_categ_ids
+            .map((c) => c.course_id)
+            .filter(Boolean)
+            .sort((a, b) => a.sequence - b.sequence);
+
+        if (!courseCandidate.length) {
+            return { course: null, isNew: false };
+        }
+
+        let isNew = false;
+        let course = order.course_ids.find((c) => c.name === courseCandidate[0].name);
+
+        if (!course) {
+            isNew = true;
+            course = this.addCourse({ backendCourse: courseCandidate[0] });
+        }
+
+        order.selectCourse(course);
+
+        return { course, isNew };
+    },
     async mergeOrders(sourceOrder, destOrder) {
         let whileGuard = 0;
         const mergedCourses = this.mergeCourses(sourceOrder, destOrder);
