@@ -30,11 +30,11 @@ patch(PaymentForm.prototype, {
         if (errorStatus) {
             const errorMsg = params.get("error_msg");
             // Clean the URL from the error message.
-            params.delete("error_status");
-            params.delete("error_msg");
-            history.replaceState(  // Avoid redirecting.
-                null, "", url(window.location.pathname, Object.fromEntries(params))
-            );
+            // params.delete("error_status");
+            // params.delete("error_msg");
+            // history.replaceState(  // Avoid redirecting.
+            //     null, "", url(window.location.pathname, Object.fromEntries(params))
+            // );
             if (errorStatus === "cancel") {
                 this.services.notification.add(errorMsg, { type: "danger", sticky: true });
             } else {
