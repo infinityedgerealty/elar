@@ -17,10 +17,10 @@ export const ProjectTaskModelMixin = (T) => class ProjectTaskModelMixin extends 
                 "has_project_template",
                 "project_id.is_template",
             ]);
-            const templateTaskDomain = Domain.or([[["has_template_ancestor", "=", true]],
-                "default_project_id" in this.env.searchModel.globalContext ?
-                        Domain.TRUE :
-                        [["project_id.is_template", "=", true]]]);
+            const templateTaskDomain = Domain.or([
+                [["has_template_ancestor", "=", true]],
+                [["project_id.is_template", "=", true]],
+            ]);
             domain = Domain.and([domain, templateTaskDomain]).toList({});
         }
         return domain;
