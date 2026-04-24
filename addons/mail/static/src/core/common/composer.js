@@ -15,11 +15,13 @@ import { MAIL_PLUGINS, MAIL_SMALL_UI_PLUGINS } from "@mail/core/common/plugin/pl
 import { useSuggestion } from "@mail/core/common/suggestion_hook";
 import { useSelection } from "@mail/utils/common/hooks";
 import { trimEmptyBlocksAround } from "@mail/utils/common/format";
+import { getInnerHtml } from "@mail/utils/common/html";
 import { isDragSourceExternalFile } from "@mail/utils/common/misc";
 import { Wysiwyg } from "@html_editor/wysiwyg";
 
 import { rpc } from "@web/core/network/rpc";
 import { isEventHandled, markEventHandled } from "@web/core/utils/misc";
+import { renderToElement } from "@web/core/utils/render";
 import { browser } from "@web/core/browser/browser";
 import { useDebounced } from "@web/core/utils/timing";
 
@@ -28,6 +30,7 @@ import { Component, markup, onMounted, onWillUnmount, toRaw, EventBus } from "@o
 import { _t } from "@web/core/l10n/translation";
 import { useService } from "@web/core/utils/hooks";
 import {
+    createDocumentFragmentFromContent,
     htmlFormatList,
     htmlJoin,
     isHtmlEmpty,
@@ -261,6 +264,14 @@ export class Composer extends Component {
                 this.props.composer.forceCursorMove = false;
             },
             () => [this.props.composer.forceCursorMove]
+        );
+        useLayoutEffect(
+            () => {
+                if (this.env.inChatter && this.props.composer.mentionedPartners.length) {
+                    this.formatMentionsForComposer();
+                }
+            },
+            () => [this.props.type, this.props.composer.mentionedPartners.length]
         );
         useLayoutEffect(
             (isFullComposerOpen, restoredFromFullComposer, fullComposerButtonEl) => {
@@ -982,6 +993,35 @@ export class Composer extends Component {
         }
         if (!this.ui.isSmall || !this.env.inChatter) {
             composer.autofocus++;
+        }
+    }
+
+    formatMentionsForComposer() {
+        const fragment = createDocumentFragmentFromContent(this.props.composer.composerHtml);
+        const elements = fragment.querySelectorAll(`[data-oe-model="res.partner"]`);
+        let hasChanged = false;
+        for (const el of elements) {
+            const partnerId = Number(el.dataset.oeId);
+            const partner = this.props.composer.mentionedPartners.find((p) => p.id === partnerId);
+            if (partner.partner_share && this.props.type === "note" && el.tagName === "A") {
+                const span = renderToElement("mail.Composer.mentionSpan", {
+                    partnerId: partner.id,
+                    text: el.textContent,
+                });
+                el.replaceWith(span);
+                hasChanged = true;
+            } else if (el.tagName !== "A") {
+                const link = renderToElement("mail.Composer.mentionLink", {
+                    partnerId: partner.id,
+                    href: `/odoo/res.partner/${partner.id}`,
+                    text: el.textContent,
+                });
+                el.replaceWith(link);
+                hasChanged = true;
+            }
+        }
+        if (hasChanged) {
+            this.props.composer.composerHtml = getInnerHtml(fragment);
         }
     }
 

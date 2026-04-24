@@ -88,6 +88,7 @@ export class HtmlComposerMessageField extends HtmlMailField {
                 subtree: true,
             });
         };
+        config.composerType = this.props.record.data.subtype_is_log ? "note" : "message";
         return config;
     }
 

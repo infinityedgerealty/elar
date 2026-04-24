@@ -254,4 +254,10 @@
         </div>
     </t>
 
+    <t t-name="mail.Composer.mentionSpan">
+        <span t-att-data-oe-id="partnerId" data-oe-model="res.partner" t-out="text"/>
+    </t>
+    <t t-name="mail.Composer.mentionLink">
+        <a class="o_mail_redirect" t-att-href="href" t-att-data-oe-id="partnerId" data-oe-model="res.partner" t-out="text"/>
+    </t>
 </templates>
