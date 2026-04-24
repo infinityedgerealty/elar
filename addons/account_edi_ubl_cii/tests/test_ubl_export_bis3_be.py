@@ -892,3 +892,17 @@ class TestUblExportBis3BE(TestUblBis3Common, TestUblCiiBECommon):
             )
             self._generate_invoice_ubl_file(invoice)
             self._assert_invoice_ubl_file(invoice, f'test_invoice_tax_subtotal_exempt_amount_{rounding_method}')
+
+    def test_invoice_tax_out_of_scope(self):
+        self.ensure_installed('account_edi_ubl_cii_tax_extension')
+        out_of_scope_tax = self.company_data['default_tax_sale'].copy({'name': 'out of tax scope', 'amount': 0.0, 'ubl_cii_tax_category_code': 'O', 'ubl_cii_tax_exemption_reason_code': 'VATEX_EU_O'})
+        invoice = self._create_invoice(
+            partner_id=self.partner_be,
+            invoice_line_ids=[
+                self._prepare_invoice_line(product_id=self.product_a, price_unit=10, tax_ids=out_of_scope_tax),
+            ],
+            post=True,
+        )
+
+        self._generate_invoice_ubl_file(invoice)
+        self._assert_invoice_ubl_file(invoice, 'test_invoice_tax_out_of_scope')
