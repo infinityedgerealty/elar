@@ -127,21 +127,6 @@ msgid "DUA"
 msgstr "DUA"
 
 #. module: l10n_es
-#: model:product.template,name:l10n_es.product_dua_valuation_10_product_template
-msgid "DUA VAT Valuation 10%"
-msgstr "DUA Valoración IVA 10 %"
-
-#. module: l10n_es
-#: model:product.template,name:l10n_es.product_dua_valuation_21_product_template
-msgid "DUA VAT Valuation 21%"
-msgstr "DUA Valoración IVA 21 %"
-
-#. module: l10n_es
-#: model:product.template,name:l10n_es.product_dua_valuation_4_product_template
-msgid "DUA VAT Valuation 4%"
-msgstr "DUA Valoración IVA 4 %"
-
-#. module: l10n_es
 #: model:ir.model.fields,field_description:l10n_es.field_account_chart_template__display_name
 #: model:ir.model.fields,field_description:l10n_es.field_account_move__display_name
 #: model:ir.model.fields,field_description:l10n_es.field_account_tax__display_name

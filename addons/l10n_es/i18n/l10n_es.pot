@@ -123,21 +123,6 @@ msgid "DUA"
 msgstr ""
 
 #. module: l10n_es
-#: model:product.template,name:l10n_es.product_dua_valuation_10_product_template
-msgid "DUA VAT Valuation 10%"
-msgstr ""
-
-#. module: l10n_es
-#: model:product.template,name:l10n_es.product_dua_valuation_21_product_template
-msgid "DUA VAT Valuation 21%"
-msgstr ""
-
-#. module: l10n_es
-#: model:product.template,name:l10n_es.product_dua_valuation_4_product_template
-msgid "DUA VAT Valuation 4%"
-msgstr ""
-
-#. module: l10n_es
 #: model:ir.model.fields,field_description:l10n_es.field_account_chart_template__display_name
 #: model:ir.model.fields,field_description:l10n_es.field_account_move__display_name
 #: model:ir.model.fields,field_description:l10n_es.field_account_tax__display_name
