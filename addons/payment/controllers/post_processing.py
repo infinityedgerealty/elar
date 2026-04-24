@@ -87,11 +87,7 @@ class PaymentPostProcessing(http.Controller):
                 # current one.
                 # Calling commit refreshes this cursor and ensures we read the updated data.
                 request.env.cr.commit()
-                _logger.info(
-                    "Finished post-processing tx with id %s, is_post_processed set to %s",
-                    monitored_tx.id,
-                    monitored_tx.is_post_processed,
-                )
+                _logger.info("Finished post-processing tx with id %s", monitored_tx.id)
 
         return {
             "state": monitored_tx.state,

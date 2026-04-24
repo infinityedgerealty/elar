@@ -14,7 +14,7 @@ export class PaymentPostProcessing extends Interaction {
         this.busService.addChannel(this.notificationChannel);
         this.busService.subscribe(this.notificationType, this.onProcessingCompleteBind);
 
-        // Redirect automatically after 7 seconds
+        // Redirect automatically after 7 seconds to avoid waiting for post-processing forever.
         this.redirectTimeout = this.waitForTimeout(() => {
             this.redirectToLandingPage();
         }, 7000);
@@ -26,7 +26,7 @@ export class PaymentPostProcessing extends Interaction {
     }
 
     /**
-     * Run the post-processing and redirect the user as soon a final state is reached.
+     * Run the post-processing and wait for it to redirect the user when a final state is reached.
      *
      * @returns {Promise<void>}
      */
@@ -54,7 +54,7 @@ export class PaymentPostProcessing extends Interaction {
     }
 
     static getFinalStates(providerCode) {
-        return new Set(['authorized', 'done', 'cancel', 'error']);
+        return new Set(["authorized", "done", "cancel", "error"]);
     }
 }
 

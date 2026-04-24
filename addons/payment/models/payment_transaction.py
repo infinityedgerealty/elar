@@ -796,7 +796,7 @@ class PaymentTransaction(models.Model):
 
                 if tx.tokenize:
                     tx._tokenize(payment_data)
-        tx._bus_send("payment.notify_transaction_processed", {})
+            tx._bus_send("payment.notify_transaction_processed", {})
         return tx
 
     @api.model
