@@ -4,17 +4,16 @@
     // Default icon size used by the builder RangeWithNumberInput control
     // Inherit to icons so the option panel reads 40px initially
     --fa-icon-size: 40px;
+    --social-text-size: var(--body-font-size);
     $-size: map-get($spacers, 5);
     > * {
         display: inline-block;
         vertical-align: middle;
     }
-    .s_share_title {
-        margin: 0 .4rem 0 0;
-    }
+
     a {
         i.fa, .social_media_img {
-            display: flex;
+            display: inline-flex;
             justify-content: center;
             align-items: center;
             // Custom size via builder RangeWithNumberInput control
@@ -42,6 +41,17 @@
             }
         }
         margin: .2rem;
+
+        > span {
+            display: none;
+            // Responsive font-size
+            font-size: clamp(calc(var(--social-text-size) * 0.4), calc(var(--social-text-size) * 0.4 + 2vw), var(--social-text-size));
+            padding-right: calc(var(--social-text-size) * 0.25);
+        }
+
+        i.d-none ~ span {
+            display: inline;
+        }
     }
     &:not(.no_icon_color) {
         .s_share_facebook {
