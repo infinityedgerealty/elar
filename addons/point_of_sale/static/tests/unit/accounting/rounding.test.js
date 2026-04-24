@@ -1,7 +1,11 @@
 import { test, expect } from "@odoo/hoot";
 import { setupPosEnv } from "../utils";
 import { definePosModels } from "../data/generate_model_definitions";
-import { getFilledOrderForPriceCheck, prepareRoundingVals } from "./utils";
+import {
+    getFilledOrderForPriceCheck,
+    prepareRoundingVals,
+    getSingleProductRoundingOrder,
+} from "./utils";
 
 definePosModels();
 
@@ -164,6 +168,68 @@ test("Rounding sale DOWN 1 (cash only)", async () => {
     expect(order.canBeValidated()).toBe(true);
     expect(order.appliedRounding).toBe(-0.54);
     expect(order.change).toBe(0);
+});
+
+test("Rounding sale UP 0.05 (cash only)", async () => {
+    const store = await setupPosEnv();
+    const { cashPm } = prepareRoundingVals(store, 0.05, "UP", true);
+    const order = await getSingleProductRoundingOrder(store, 1.96);
+
+    expect(order.totalDue).toBe(1.96);
+    order.addPaymentline(cashPm);
+    expect(order.payment_ids[0].amount).toBe(2);
+    expect(order.remainingDue).toBe(0);
+    expect(order.canBeValidated()).toBe(true);
+
+    const refundOrder = await getSingleProductRoundingOrder(store, 1.96, true);
+    expect(refundOrder.totalDue).toBe(-1.96);
+    refundOrder.addPaymentline(cashPm);
+    expect(refundOrder.payment_ids[0].amount).toBe(-2);
+    expect(refundOrder.remainingDue).toBe(0);
+    expect(refundOrder.canBeValidated()).toBe(true);
+});
+
+test("Rounding sale DOWN 0.05 (cash only)", async () => {
+    const store = await setupPosEnv();
+    const { cashPm } = prepareRoundingVals(store, 0.05, "DOWN", true);
+    const order = await getSingleProductRoundingOrder(store, 1.98);
+
+    expect(order.totalDue).toBe(1.98);
+    order.addPaymentline(cashPm);
+    expect(order.payment_ids[0].amount).toBe(1.95);
+    expect(order.remainingDue).toBe(0);
+    expect(order.canBeValidated()).toBe(true);
+
+    const refundOrder = await getSingleProductRoundingOrder(store, 1.98, true);
+    expect(refundOrder.totalDue).toBe(-1.98);
+    refundOrder.addPaymentline(cashPm);
+    expect(refundOrder.payment_ids[0].amount).toBe(-1.95);
+    expect(refundOrder.remainingDue).toBe(0);
+    expect(refundOrder.canBeValidated()).toBe(true);
+});
+
+test("total due calculation with overpayment", async () => {
+    const store = await setupPosEnv();
+    const { cashPm } = prepareRoundingVals(store, 0.05, "DOWN", true);
+    const order = store.addNewOrder();
+    const product = store.models["product.template"].get(15);
+    product.update({
+        list_price: 1.98,
+        taxes_id: [],
+    });
+    product.product_variant_ids[0].update({
+        lst_price: 1.98,
+    });
+    order.pricelist_id = false;
+
+    await store.addLineToOrder({ product_tmpl_id: product }, order);
+    expect(order.totalDue).toBe(1.98);
+
+    order.addPaymentline(cashPm);
+    order.payment_ids[0].setAmount(5);
+
+    expect(order.amountPaid).toBe(5);
+    expect(order.remainingDue).toBe(0);
 });
 
 test("Rounding sale DOWN 1 (all methods)", async () => {
