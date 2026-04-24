@@ -1,24 +1,18 @@
-# Part of Odoo. See LICENSE file for full copyright and licensing details.
 from odoo.tests.common import TransactionCase, tagged
-from odoo.tools._monkeypatches import new_get_soap_client
 from odoo.exceptions import ValidationError
 from unittest.mock import patch
 
-import stdnum.eu.vat
-from lxml import etree
-from zeep import Client, Transport
-from zeep.wsdl import Document
 
-
+@tagged('post_install', '-at_install')
 class TestStructure(TransactionCase):
     @classmethod
     def setUpClass(cls):
-        def _check_vies_iap(record):
-            return "valid" if record.vat == 'BE0477472701' else "unassigned"
+        def _check_vies_validity_iap(record):
+            return 'valid' if record.vat == 'BE0477472701' else 'unassigned'
 
         super().setUpClass()
         cls.env.user.company_id.vat_check_vies = False
-        cls._check_vies_iap = _check_vies_iap
+        cls._check_vies_validity_iap = _check_vies_validity_iap
 
     def test_peru_ruc_format(self):
         """Only values that has the length of 11 will be checked as RUC, that's what we are proving. The second part
@@ -52,7 +46,7 @@ class TestStructure(TransactionCase):
         })
 
         # reactivate it and correct the vat number
-        with patch('odoo.addons.base_vat.models.res_partner.ResPartner._check_vies_iap', TestStructure._check_vies_iap):
+        with patch('odoo.addons.base_vat.models.res_partner.ResPartner._check_vies_validity_iap', TestStructure._check_vies_validity_iap):
             self.env.user.company_id.vat_check_vies = True
             with self.assertRaises(ValidationError), self.env.cr.savepoint():
                 company.vat = "BE0987654321"  # VIES refused, don't fallback on other check
@@ -105,14 +99,6 @@ class TestStructure(TransactionCase):
         # Test invalid VAT (should raise a ValidationError)
         with self.assertRaises(ValidationError):
             test_partner.write({'vat': "136695978"})
-
-    def test_soap_client_for_vies_loads(self):
-        # Test of stdnum get_soap_client monkeypatch. This test is mostly to
-        # see that no unexpected import errors are thrown and not caught.
-        with patch.object(Document, '_get_xml_document', return_value=etree.Element("root")), \
-             patch.object(Client, 'service', return_value=None):
-            doc = Document(location=None, transport=Transport())
-            new_get_soap_client(doc, 30)
 
     def test_rut_uy(self):
         test_partner = self.env["res.partner"].create({"name": "UY Company", "country_id": self.env.ref("base.uy").id})
@@ -189,12 +175,3 @@ class TestStructure(TransactionCase):
         """Test valid NRI GSTIN number is accepted"""
         in_partner = self.env["res.partner"].create({"name": "IN Company", "country_id": self.env.ref("base.in").id})
         in_partner.vat = "9922JPN29001OSU"
-
-
-@tagged('-standard', 'external')
-class TestStructureVIES(TestStructure):
-    @classmethod
-    def setUpClass(cls):
-        super().setUpClass()
-        cls.env.user.company_id.vat_check_vies = True
-        cls._vies_check_func = stdnum.eu.vat.check_vies

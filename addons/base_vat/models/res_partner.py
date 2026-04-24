@@ -217,7 +217,7 @@ class ResPartner(models.Model):
             if partner.parent_id and partner.parent_id.vies_vat_to_check == partner.vies_vat_to_check:
                 partner.vies_valid = partner.parent_id.vies_valid
                 continue
-            status = partner._check_vies_iap()
+            status = partner._check_vies_validity_iap()
             partner._update_vies_status(status)
 
     @api.model
@@ -238,9 +238,16 @@ class ResPartner(models.Model):
         if identifier and token:
             return identifier, token
 
-        identifier = str(uuid.uuid4())
-        token = secrets.token_urlsafe()
         with self.env.registry.cursor() as new_cursor:
+            IrConfigParamNewCursor = self.env(cr=new_cursor)['ir.config_parameter'].sudo()
+            identifier = IrConfigParamNewCursor.get_param('iap_vies.client_identifier')
+            token = IrConfigParamNewCursor.get_param('iap_vies.client_token')
+            if identifier and token:
+                return identifier, token
+
+            identifier = str(uuid.uuid4())
+            token = secrets.token_urlsafe()
+
             IrConfigParamNewCursor = self.env(cr=new_cursor)['ir.config_parameter'].sudo()
             IrConfigParamNewCursor.set_param('iap_vies.client_identifier', identifier)
             IrConfigParamNewCursor.set_param('iap_vies.client_token', token)
@@ -256,8 +263,8 @@ class ResPartner(models.Model):
             raise UserError(_('Invalid IAP VIES endpoint'))
         return endpoint
 
-    def _check_vies_iap(self):
-        """Called when VAT is manually edited"""
+    def _check_vies_validity_iap(self):
+        """Called when VAT is manually edited to query IAP for the validity of the VAT"""
         self.ensure_one()
         endpoint = self._get_iap_vies_endpoint()
         client_identifier, client_token = self._get_iap_vies_credentials()
@@ -270,7 +277,7 @@ class ResPartner(models.Model):
                     "client_identifier": client_identifier,
                     "client_token": client_token,
                     "webhook_url": self.get_base_url() + '/base_vat/1/webhook_update_vies',
-                    "webhook_token": hash_sign(self.sudo().env, "vies_check", self.vat, expiration_hours=24),  # See BaseVatWebhookController
+                    "webhook_token": hash_sign(self.sudo().env, "vies_check", self.vat, expiration_hours=24 * 7),  # See BaseVatWebhookController
                 },
                 timeout=20,
             )
@@ -289,6 +296,14 @@ class ResPartner(models.Model):
         """Called by cron to check if IAP has any update on a previously requested VAT that was pending"""
         endpoint = self._get_iap_vies_endpoint()
         client_identifier, client_token = self._get_iap_vies_credentials()
+        resp = self._check_vies_update_iap(endpoint, client_identifier, client_token)
+        _logger.info("IAP VIES check response: %s", resp)
+        for company_vat, company_status in resp.items():
+            partner = self.search([("vat", "=", company_vat)])
+            partner._update_vies_status(company_status)
+
+    def _check_vies_update_iap(self, endpoint, client_identifier, client_token):
+        """Calls IAP for an update of a previously requested VAT validity"""
         try:
             req = requests.post(
                 endpoint + '/api/vies/1/check_update',
@@ -300,14 +315,10 @@ class ResPartner(models.Model):
                 timeout=10,
             )
             req.raise_for_status()
+            return req.json()
         except requests.exceptions.RequestException:
             _logger.exception("Error while contacting IAP VIES")
-            return
-        resp = req.json()
-        _logger.info("IAP VIES check response: %s", resp)
-        for company_vat, company_status in resp.items():
-            partner = self.search([("vat", "=", company_vat)])
-            partner._update_vies_status(company_status)
+        return {}
 
     def _update_vies_status(self, status):
         self.vies_valid = status == "valid"
@@ -318,7 +329,7 @@ class ResPartner(models.Model):
         elif status == "fault":
             msg = _("The VIES check failed. Please check the Tax ID manually.")
         elif status in ("valid", "unassigned"):
-            msg = _("The Intra-Community validity has been updated.")
+            msg = _("The Intra-Community validity has been updated to: %s.", status)
         if msg:
             self._message_log_batch(bodies={p._origin.id: msg for p in self if p._origin.id})
 
