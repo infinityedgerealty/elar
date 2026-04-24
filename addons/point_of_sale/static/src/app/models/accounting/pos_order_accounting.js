@@ -12,13 +12,19 @@ export class PosOrderAccounting extends Base {
         super.setup();
 
         this._prices = {};
-        this.triggerRecomputeAllPrices();
+        this._pricesDirty = false;
+        this._doRecomputeAllPrices();
     }
 
     triggerRecomputeAllPrices() {
         if (!this._prices) {
             return;
         }
+        this._pricesDirty = true;
+    }
+
+    _doRecomputeAllPrices() {
+        this._pricesDirty = false;
         this._prices.original = this._constructPriceData();
         this._prices.unit = this._constructPriceData({ baseLineOpts: { quantity: 1 } });
     }
@@ -130,9 +136,15 @@ export class PosOrderAccounting extends Base {
      * Do not try to make your own price computation outside these getters.
      */
     get prices() {
+        if (this._pricesDirty) {
+            this._doRecomputeAllPrices();
+        }
         return this._prices.original;
     }
     get unitPrices() {
+        if (this._pricesDirty) {
+            this._doRecomputeAllPrices();
+        }
         return this._prices.unit;
     }
     get priceIncl() {
