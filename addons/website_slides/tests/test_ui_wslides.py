@@ -4,6 +4,7 @@ import base64
 import logging
 
 from dateutil.relativedelta import relativedelta
+from markupsafe import Markup
 
 from odoo import http, tests
 from odoo.addons.base.tests.common import HttpCaseWithUserPortal
@@ -261,6 +262,23 @@ class TestUi(TestUICommon):
             "/slides",
             "course_review_modification_by_admin",
             login=self.user_admin.login,
+        )
+
+    def test_slide_comments(self):
+        slide = self.channel.slide_ids.filtered(lambda s: s.name == "Gardening: The Know-How")[0]
+        # These messages should not be considered comments.
+        slide.message_post(
+            body="Test note",
+            message_type="comment",
+            subtype_xmlid="mail.mt_note",
+        )
+        slide.message_post(
+            body=Markup('<span class="o-mail-Message-edited"></span>'),
+            message_type="comment",
+            subtype_xmlid="mail.mt_comment",
+        )
+        self.start_tour(
+            f"/slides/slide/{slide.id}", "slide_comments", login="admin"
         )
 
     def test_fullscreen_slide_text_highlights(self):
