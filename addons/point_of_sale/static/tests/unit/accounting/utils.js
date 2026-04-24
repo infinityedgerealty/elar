@@ -64,3 +64,23 @@ export const prepareRoundingVals = (store, roundingAmount, roundingMethod, onlyC
 
     return { config, cashPm, cardPm };
 };
+
+export const getSingleProductRoundingOrder = async (store, price, isRefund = false) => {
+    const order = store.addNewOrder();
+    const product = store.models["product.template"].get(15);
+    product.update({
+        list_price: price,
+        taxes_id: [],
+    });
+    product.product_variant_ids[0].update({
+        lst_price: price,
+    });
+    order.pricelist_id = false;
+
+    await store.addLineToOrder({ product_tmpl_id: product }, order);
+    if (isRefund) {
+        order.is_refund = true;
+        order.lines.map((line) => line.setQuantity(-line.qty));
+    }
+    return order;
+};
