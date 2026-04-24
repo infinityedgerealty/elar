@@ -1390,6 +1390,9 @@ class SaleOrder(models.Model):
             'show_sections': bool(self.id),
         }
 
+    def _get_amount_excluding_gift_cards_and_ewallets(self):
+        return self.amount_total
+
     def _get_product_catalog_domain(self):
         return super()._get_product_catalog_domain() & Domain('sale_ok', '=', True)
 

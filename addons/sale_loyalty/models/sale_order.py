@@ -279,6 +279,12 @@ class SaleOrder(models.Model):
             'tax_ids': [Command.clear()] + [Command.link(tax.id) for tax in taxes],
         }]
 
+    def _get_amount_excluding_gift_cards_and_ewallets(self):
+        ewallet_giftcard_lines = self.order_line.filtered(
+            lambda line: line.reward_id.program_type in ["ewallet", "gift_card"]
+        )
+        return self.amount_total - sum(ewallet_giftcard_lines.mapped("price_total"))
+
     def _discountable_amount(self, rewards_to_ignore):
         """Compute the `discountable` amount for the current order, ignoring the provided rewards.
 

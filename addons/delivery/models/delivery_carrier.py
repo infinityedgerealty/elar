@@ -468,7 +468,7 @@ class DeliveryCarrier(models.Model):
             volume += (line.product_id.volume or 0.0) * qty
             wv += (line.product_id.weight or 0.0) * (line.product_id.volume or 0.0) * qty
             quantity += qty
-        total = (order.amount_total or 0.0) - total_delivery
+        total = (order._get_amount_excluding_gift_cards_and_ewallets() or 0.0) - total_delivery
 
         total = self._compute_currency(order, total, 'pricelist_to_company')
         # weight is either,
